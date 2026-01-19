@@ -1,0 +1,65 @@
+# Claude Usage Guard Configuration
+# Copy to config.yaml and customize
+
+server:
+  host: "0.0.0.0"
+  port: 8318
+
+upstream:
+  # Point to your existing Quotio proxy
+  base_url: "http://127.0.0.1:8317"
+  # Or direct to Anthropic:
+  # base_url: "https://api.anthropic.com"
+
+  # Auth token (can use env var syntax)
+  # auth_token: "${ANTHROPIC_AUTH_TOKEN}"
+  timeout_seconds: 300
+
+plan:
+  name: "enterprise_max"
+  limits:
+    # Adjust these based on your actual plan limits
+    tokens_per_5h: 220000 # Max20 equivalent
+    tokens_per_day: 500000 # Daily soft cap
+    tokens_per_week: 2000000 # Weekly budget
+    cost_per_day_usd: 200.00 # Dollar limit (Enterprise plans)
+
+  # Model-specific weights (opus costs more)
+  model_weights:
+    claude-sonnet-4-5: 1.0
+    claude-opus-4-5: 2.5
+    default: 1.0
+
+  # Warning thresholds (as percentage of limit)
+  warnings:
+    soft: 0.70 # 70% - start noticing
+    hard: 0.90 # 90% - pay attention
+    critical: 0.95 # 95% - almost at limit
+
+policy:
+  # What to do when limit exceeded for interactive requests
+  on_limit_exceeded_interactive: "reject_with_eta" # or "reject"
+
+  # What to do when limit exceeded for queueable requests
+  on_limit_exceeded_queueable: "queue" # or "reject"
+
+  # Estimate tokens before sending request (prevents overshoot)
+  pre_estimate_tokens: true
+
+  # Backoff settings when upstream rate limits
+  on_rate_limit:
+    backoff_base_seconds: 60
+    backoff_max_seconds: 3600
+
+queue:
+  max_pending_jobs: 100
+  job_timeout_hours: 24
+  worker_interval_seconds: 30
+
+logging:
+  level: "INFO" # DEBUG, INFO, WARNING, ERROR
+  format: "json" # or "console"
+  # file: "/var/log/claude-usage-guard/guard.log"
+
+# Database location
+database_path: "./data/usage.db"

@@ -1,0 +1,30 @@
+version: "3.8"
+
+services:
+  claude-usage-guard:
+    build: .
+    container_name: claude-usage-guard
+    ports:
+      - "8318:8318"
+    volumes:
+      # Persist database
+      - ./data:/app/data
+      # Mount config
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      - ANTHROPIC_AUTH_TOKEN=${ANTHROPIC_AUTH_TOKEN:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8318/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+# For multi-device sync, you might add:
+#
+# networks:
+#   default:
+#     name: claude-guard-network
+#
+# And expose via Tailscale or Cloudflare Tunnel
